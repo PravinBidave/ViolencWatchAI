@@ -1,0 +1,132 @@
+{
+  "theme": {
+    "type": "dark",
+    "background": "#0B1120",
+    "sidebar": "#111827",
+    "card": "#1E293B",
+    "card_border": "rgba(255, 255, 255, 0.08)",
+    "text_primary": "#F8FAFC",
+    "text_secondary": "#94A3B8",
+    "text_muted": "#64748B",
+    "accent_primary": "#3B82F6",
+    "accent_primary_hover": "#2563EB",
+    "accent_danger": "#EF4444",
+    "accent_danger_glow": "rgba(239, 68, 68, 0.25)",
+    "accent_warning": "#F59E0B",
+    "accent_warning_glow": "rgba(245, 158, 11, 0.25)",
+    "accent_success": "#22C55E",
+    "accent_success_glow": "rgba(34, 197, 94, 0.25)",
+    "hud_cyan": "#06B6D4",
+    "demo_mode_badge": {
+      "bg": "#F59E0B20",
+      "border": "#F59E0B80",
+      "text": "#FBBF24"
+    }
+  },
+  "typography": {
+    "headings": {
+      "font_family": "Geist Sans, Manrope, sans-serif",
+      "weights": {
+        "hero": "font-bold tracking-tight",
+        "section": "font-semibold tracking-tight",
+        "card": "font-medium"
+      },
+      "sizes": {
+        "h1": "text-3xl sm:text-4xl lg:text-5xl",
+        "h2": "text-2xl sm:text-3xl",
+        "h3": "text-xl sm:text-2xl",
+        "h4": "text-lg sm:text-xl"
+      }
+    },
+    "body": {
+      "font_family": "Geist Sans, IBM Plex Sans, sans-serif",
+      "sizes": {
+        "lead": "text-base sm:text-lg text-slate-300",
+        "standard": "text-sm text-slate-300",
+        "muted": "text-xs text-slate-400"
+      }
+    },
+    "mono_telemetry": {
+      "font_family": "JetBrains Mono, Geist Mono, monospace",
+      "usage": "Timestamps, camera coordinates, frame rates, confidence percentages, bounding box telemetry, incident identifiers (e.g. INC-8921)"
+    }
+  },
+  "spacing_and_layout": {
+    "philosophy": "Tactical Security Operations Center (SOC) density balanced with generous visual hierarchy. Clean 1px solid borders, optical alignment, and distinct z-index stacking.",
+    "sidebar": {
+      "desktop_width": "w-64",
+      "mobile_drawer": "fixed inset-y-0 left-0 z-50 w-72 bg-[#111827] border-r border-white/10",
+      "bg": "#111827",
+      "border": "border-r border-white/10"
+    },
+    "header": {
+      "height": "h-16",
+      "bg": "bg-[#0B1120]/90 backdrop-blur-md border-b border-white/10",
+      "elements": "Brand mark, live clock with UTC/Local, DEMO MODE status banner, quick alert bell with indicator, user profile trigger"
+    },
+    "grid_modes": {
+      "dashboard_kpis": "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6",
+      "monitoring_layout": "grid grid-cols-1 lg:grid-cols-12 gap-6",
+      "monitoring_webcam_primary": "col-span-12 lg:col-span-8",
+      "monitoring_telemetry_sidebar": "col-span-12 lg:col-span-4",
+      "cameras_grid": "grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6",
+      "evidence_gallery_grid": "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5"
+    }
+  },
+  "visual_enhancers": {
+    "hud_scanline": "Subtle tactical scanline overlay on webcam preview when active",
+    "bounding_box_simulator": "Animated red bounding box with [VIOLENCE 94.2%] and green [NORMAL 98.6%] overlays in DEMO MODE",
+    "live_pulse": "animate-ping inline-flex h-2.5 w-2.5 rounded-full bg-red-400 opacity-75",
+    "card_surfaces": "bg-[#1E293B] border border-white/10 rounded-xl shadow-lg shadow-black/20 hover:border-white/20 transition-all duration-200",
+    "demo_mode_banner": "High-visibility Amber-tinted tactical status pill and persistent system banner highlighting simulated inference"
+  },
+  "image_urls": {
+    "surveillance_cameras": [
+      {
+        "url": "https://images.unsplash.com/photo-1496368077930-c1e31b4e5b44?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjY2NzF8MHwxfHNlYXJjaHw0fHxzZWN1cml0eSUyMHN1cnZlaWxsYW5jZSUyMGNhbWVyYSUyMGNjdHZ8ZW58MHx8fHwxNzk2ODk4MTczfDA&ixlib=rb-4.1.0&q=85",
+        "description": "Two bullet surveillance cameras attached on outdoor concrete wall",
+        "category": "cameras_crud_thumbnail_1"
+      },
+      {
+        "url": "https://images.unsplash.com/photo-1589935447067-5531094415d1?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjY2NzF8MHwxfHNlYXJjaHwxfHxzZWN1cml0eSUyMHN1cnZlaWxsYW5jZSUyMGNhbWVyYSUyMGNjdHZ8ZW58MHx8fHwxNzk2ODk4MTczfDA&ixlib=rb-4.1.0&q=85",
+        "description": "Two white security cameras mounted on a pole against clear sky",
+        "category": "cameras_crud_thumbnail_2"
+      },
+      {
+        "url": "https://images.unsplash.com/photo-1618482914248-29272d021005?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjY2NzF8MHwxfHNlYXJjaHwyfHxzZWN1cml0eSUyMHN1cnZlaWxsYW5jZSUyMGNhbWVyYSUyMGNjdHZ8ZW58MHx8fHwxNzk2ODk4MTczfDA&ixlib=rb-4.1.0&q=85",
+        "description": "Tall pole mounted with multiple Panomera surveillance cameras",
+        "category": "cameras_crud_thumbnail_3"
+      },
+      {
+        "url": "https://images.unsplash.com/photo-1528312635006-8ea0bc49ec63?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjY2NzF8MHwxfHNlYXJjaHwzfHxzZWN1cml0eSUyMHN1cnZlaWxsYW5jZSUyMGNhbWVyYSUyMGNjdHZ8ZW58MHx8fHwxNzk2ODk4MTczfDA&ixlib=rb-4.1.0&q=85",
+        "description": "Dome white security camera mounted on post",
+        "category": "cameras_crud_thumbnail_4"
+      }
+    ],
+    "control_room_and_evidence": [
+      {
+        "url": "https://images.unsplash.com/photo-1708807472445-d33589e6b090?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1NTZ8MHwxfHNlYXJjaHwxfHxzZWN1cml0eSUyMGNvbnRyb2wlMjByb29tJTIwZ3VhcmR8ZW58MHx8fHwxNzk2ODk4MTczfDA&ixlib=rb-4.1.0&q=85",
+        "description": "Security officer sitting in front of high-density surveillance video wall",
+        "category": "evidence_review_hero_and_login_bg"
+      },
+      {
+        "url": "https://images.unsplash.com/photo-1566245024852-04fbf7842ce9?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1NTZ8MHwxfHNlYXJjaHwyfHxzZWN1cml0eSUyMGNvbnRyb2wlMjByb29tJTIwZ3VhcmR8ZW58MHx8fHwxNzk2ODk4MTczfDA&ixlib=rb-4.1.0&q=85",
+        "description": "Security supervisor on floor duty with tactical vest",
+        "category": "incident_audit_evidence_feed"
+      }
+    ]
+  },
+  "motion_and_interaction": {
+    "hover_rules": "All buttons must use explicit hover text and bg color: `hover:bg-blue-600 hover:text-white transition-colors duration-150`. Never rely on default inheritance.",
+    "webcam_controls": "Clear Start Stream / Stop Stream with visual indicator (Active REC dot, current FPS ticker, latency ms).",
+    "toast_notifications": "Use sonner for real-time alerts: Incident created, Camera added, Status updated, DEMO mode toggled.",
+    "accessibility": "All inputs and triggers include data-testid. Respects prefers-reduced-motion."
+  },
+  "UNIVERSAL GUIDELINES FOR MAIN AGENT": {
+    "no_ai_slop": "Build an authentic, high-impact tactical security command dashboard. Avoid generic flat cards or unstyled tables.",
+    "theme_integrity": "Dark theme only (#0B1120 background, #111827 sidebar, #1E293B cards). Borders must be subtle translucent white (border-white/10).",
+    "demo_mode_honesty": "ALWAYS clearly label DEMO MODE. Clearly display 'Simulated AI CNN+LSTM Classifier' with sample triggers and allow user to simulate detections (Violence detected / Non-violence detected / Trigger test alert).",
+    "test_attributes": "All interactive elements, buttons, tabs, inputs, and status labels MUST have kebab-case `data-testid` attributes (e.g., `data-testid='start-webcam-btn'`, `data-testid='filter-incidents-dropdown'`, `data-testid='incident-row-resolution-btn'`).",
+    "component_reuse": "Use .jsx/.js files for React components. Integrate Lucide React icons with explicit sizes (w-4 h-4 or w-5 h-5)."
+  }
+}
