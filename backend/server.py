@@ -53,6 +53,10 @@ api_router.include_router(ai_router)
 async def get_status():
     return {"status": "online", "service": "violencewatch-api"}
 
+# Socket.IO lives under /api so the same ingress rule reaches it; mounted before the API router.
+from lib.realtime import SOCKET_PATH, asgi_app as socketio_asgi_app
+app.mount(SOCKET_PATH, socketio_asgi_app())
+
 # Include the router in the main app
 app.include_router(clerk_router)
 app.include_router(api_router)

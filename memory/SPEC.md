@@ -19,6 +19,14 @@ Premium dark security operations dashboard for webcam surveillance. Emergent-man
 - Settings → AI model: status, architecture, dataset, val/test metrics, **Upload checkpoint** (`/api/ai/model/upload`, at most 300 MB, validated before it replaces anything) and **Reload**.
 - Incidents and evidence show the source (`model` / `demo` / `manual`). Every incident is `human_review_required` and is acknowledged/resolved by a human.
 
+## Real-time alerts (Socket.IO)
+- Server: `backend/lib/realtime.py`, mounted at `/api/socket.io` (python-socketio, ASGI). A connection must send `auth: {token: <Clerk session JWT>}`. It is verified with Clerk JWKS and the user must be an admin; refused connections get `ConnectionRefusedError`. Admins join room `admins`.
+- Events: `incident:new` (emitted from `record_incident`, so model, demo and manual incidents all push; suppressed duplicates never reach it) and `incident:updated` (after PATCH /incidents/{id}).
+- Client: `src/lib/liveAlerts.tsx` (one socket per tab, mounted in App; a fresh token on every reconnect), `src/components/LiveAlertBanner.tsx` (fixed banner under the header: Acknowledge / View / Dismiss, "+N more", DEMO vs model wording), `src/lib/alarm.ts` (Web Audio three-pulse tone; audio is unlocked on the first user gesture).
+- Header: `realtime-status` Live/Offline dot, `alert-sound-toggle` mute (persisted in localStorage `violencewatch.alerts.muted`), `alerts-button` bell with the unacknowledged count (navigates to /incidents), and a sidebar `sign-out-button`.
+- Acknowledging in any tab broadcasts `incident:updated`, which clears the banner in every open dashboard.
+- Single uvicorn process: in-memory rooms. Scaling to several workers would need a Redis/Mongo Socket.IO manager.
+
 ## Data model
 - `users`: Clerk `user_id`, role, environment, created_at (atomic upsert). Preview fallback role is `admin`.
 - `cameras`: id, camera_name, camera_type, location, status, created_at.
@@ -30,5 +38,6 @@ All `/api` data routes require a verified Clerk session plus `require_admin`. `/
 
 ## Intentional boundaries
 - No trained weights are shipped; the user will supply them later.
-- Evidence capture (frame/clip storage), Socket.IO push, and email escalation are not built yet. Alerts appear as toasts plus the incident queue.
+- Evidence capture (frame/clip storage) and email escalation are not built yet.
 - The Settings "detection policy" inputs are not persisted yet.
+- The dashboard "Incident activity" chart and the "+12%" stat trend labels are static placeholders (not DB-backed yet).

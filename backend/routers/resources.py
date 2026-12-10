@@ -2,6 +2,7 @@ from datetime import datetime, timezone
 import uuid
 from fastapi import APIRouter, Depends, HTTPException, Query
 from lib.db import db
+from lib.realtime import broadcast
 from authz import require_admin
 from models.domain import (
     AnalyticsData, AnalyticsPoint, Camera, CameraCreate, CameraUpdate, DashboardStats,
@@ -35,6 +36,7 @@ async def record_incident(camera: dict, activity: str, confidence: float, source
     await db.alerts.insert_one({"incident_id": incident.incident_id,
                                 "message": f"Potential violence on {incident.camera_name} ({origin}) - review required",
                                 "acknowledged": False, "created_at": now})
+    await broadcast("incident:new", incident.model_dump(mode="json"))
     return incident
 
 
@@ -125,7 +127,10 @@ async def update_incident(incident_id: str, payload: IncidentUpdate, member: dic
     doc = await db.incidents.find_one({"incident_id": incident_id}, {"_id": 0})
     if not doc:
         raise HTTPException(status_code=404, detail="Incident not found")
-    return Incident(**clean(doc))
+    updated = Incident(**clean(doc))
+    if update:
+        await broadcast("incident:updated", updated.model_dump(mode="json"))
+    return updated
 
 
 @router.get("/evidence", response_model=list[Incident])

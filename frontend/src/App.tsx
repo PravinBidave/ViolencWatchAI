@@ -12,6 +12,8 @@ import Evidence from "@/pages/Evidence";
 import Analytics from "@/pages/Analytics";
 import Settings from "@/pages/Settings";
 import Profile from "@/pages/Profile";
+import { LiveAlertsProvider } from "@/lib/liveAlerts";
+import { LiveAlertBanner } from "@/components/LiveAlertBanner";
 
 function Protected({ children }: { children: ReactNode }) {
   const { isLoaded, isSignedIn } = useAuth();
@@ -22,7 +24,7 @@ function Protected({ children }: { children: ReactNode }) {
 // One <Route> per page in src/pages; BrowserRouter already wraps this in main.tsx.
 export default function App() {
   return (
-    <><Routes>
+    <LiveAlertsProvider><Routes>
       <Route path="/sign-in/*" element={<SignInPage />} />
       <Route path="/sign-up/*" element={<SignUpPage />} />
       <Route path="/" element={<Protected><Dashboard /></Protected>} />
@@ -34,6 +36,6 @@ export default function App() {
       <Route path="/settings" element={<Protected><Settings /></Protected>} />
       <Route path="/profile" element={<Protected><Profile /></Protected>} />
       <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes><Toaster richColors /></>
+    </Routes><LiveAlertBanner /><Toaster richColors /></LiveAlertsProvider>
   );
 }

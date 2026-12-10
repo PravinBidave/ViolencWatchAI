@@ -72,10 +72,7 @@ export default function Monitoring() {
         setLatencyMs(Math.round(performance.now() - started));
         setLive(result);
         setFramesSent((n) => n + 1);
-        if (result.incident_id) {
-          refreshIncidentViews();
-          toast.error(`Potential violence detected - ${result.incident_id} queued for human review`);
-        }
+        if (result.incident_id) refreshIncidentViews(); // the live alert banner announces it on every dashboard
       } catch (error) {
         if (error instanceof ApiError && error.status === 422) setCameraError(apiErrorMessage(error, "A frame was rejected."));
       } finally {
@@ -129,7 +126,7 @@ export default function Monitoring() {
     mutationFn: (scenario: "violence" | "non_violence") => apiPost<SimulationResult>("/ai/simulate", { camera_id: cameraId, scenario, threshold }),
     onSuccess: (result) => {
       setSimResult(result);
-      if (result.incident_id) { refreshIncidentViews(); toast.success(`DEMO alert ${result.incident_id} added to the review queue`); }
+      if (result.incident_id) refreshIncidentViews(); // announced by the live alert banner
       else if (result.alert_suppressed) toast("Duplicate alert suppressed - same continuous event (cooldown active)");
     },
     onError: (error) => toast.error(apiErrorMessage(error, "Simulation failed")),
