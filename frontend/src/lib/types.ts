@@ -29,6 +29,11 @@ export interface DashboardStats {
   potential_violence_alerts: number;
   resolved_incidents: number;
   open_incidents: number;
+  incidents_last_7d: number;
+  incidents_prev_7d: number;
+  violence_last_7d: number;
+  violence_prev_7d: number;
+  cameras_added_7d: number;
 }
 
 export interface AnalyticsPoint { label: string; incidents: number; violence: number; non_violence: number }

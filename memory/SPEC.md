@@ -25,7 +25,13 @@ Premium dark security operations dashboard for webcam surveillance. Emergent-man
 - Client: `src/lib/liveAlerts.tsx` (one socket per tab, mounted in App; a fresh token on every reconnect), `src/components/LiveAlertBanner.tsx` (fixed banner under the header: Acknowledge / View / Dismiss, "+N more", DEMO vs model wording), `src/lib/alarm.ts` (Web Audio three-pulse tone; audio is unlocked on the first user gesture).
 - Header: `realtime-status` Live/Offline dot, `alert-sound-toggle` mute (persisted in localStorage `violencewatch.alerts.muted`), `alerts-button` bell with the unacknowledged count (navigates to /incidents), and a sidebar `sign-out-button`.
 - Acknowledging in any tab broadcasts `incident:updated`, which clears the banner in every open dashboard.
+- Desktop notifications (opt-in per browser, Settings → Alert channels; localStorage `violencewatch.alerts.desktop`): shown only when the tab is hidden or unfocused. `tag = incident_id`, so several tabs produce one OS notification. Critical severity stays until dismissed. Clicking it focuses the app and opens /incidents. It closes automatically when the incident is acknowledged anywhere. The permission is re-read on focus, and a blocked or unsupported state is shown. Some mobile browsers require a service worker; there the banner still shows.
 - Single uvicorn process: in-memory rooms. Scaling to several workers would need a Redis/Mongo Socket.IO manager.
+
+## Dashboard & analytics data (all DB-backed)
+- `GET /api/dashboard` adds rolling-window counts: `incidents_last_7d/prev_7d`, `violence_last_7d/prev_7d`, `cameras_added_7d`. Trend labels are computed from them; a rise in violence is shown red.
+- `GET /api/analytics`: `daily` = last 7 calendar days, `weekly` = last 8 Monday-start weeks, `monthly` = last 6 months. Buckets are cut in `APP_TZ` (default UTC, `lib/dates.py`). Severity and per-camera counts are all-time Mongo aggregations.
+- The Dashboard "Incident activity" chart uses `analytics.daily` (all incidents and violence series), with empty and error states.
 
 ## Data model
 - `users`: Clerk `user_id`, role, environment, created_at (atomic upsert). Preview fallback role is `admin`.
@@ -40,4 +46,3 @@ All `/api` data routes require a verified Clerk session plus `require_admin`. `/
 - No trained weights are shipped; the user will supply them later.
 - Evidence capture (frame/clip storage) and email escalation are not built yet.
 - The Settings "detection policy" inputs are not persisted yet.
-- The dashboard "Incident activity" chart and the "+12%" stat trend labels are static placeholders (not DB-backed yet).

@@ -1,6 +1,7 @@
-from datetime import datetime, timezone
+from datetime import date, datetime, time, timedelta, timezone
 import uuid
 from fastapi import APIRouter, Depends, HTTPException, Query
+from lib.dates import app_zone, to_zone
 from lib.db import db
 from lib.realtime import broadcast
 from authz import require_admin
@@ -48,15 +49,24 @@ async def get_me(member: dict = Depends(require_admin)):
 
 @router.get("/dashboard", response_model=DashboardStats)
 async def dashboard(member: dict = Depends(require_admin)):
+    now = datetime.now(timezone.utc)
+    week_ago, two_weeks_ago = now - timedelta(days=7), now - timedelta(days=14)
+    this_week = {"timestamp": {"$gte": week_ago}}
+    last_week = {"timestamp": {"$gte": two_weeks_ago, "$lt": week_ago}}
     total_cameras = await db.cameras.count_documents({})
     active_cameras = await db.cameras.count_documents({"status": "active"})
     total_incidents = await db.incidents.count_documents({})
     violence = await db.incidents.count_documents({"activity": "Violence"})
     resolved = await db.incidents.count_documents({"status": "resolved"})
-    return DashboardStats(total_cameras=total_cameras, active_cameras=active_cameras,
-                          total_incidents=total_incidents,
-                          potential_violence_alerts=violence, resolved_incidents=resolved,
-                          open_incidents=total_incidents - resolved)
+    return DashboardStats(
+        total_cameras=total_cameras, active_cameras=active_cameras, total_incidents=total_incidents,
+        potential_violence_alerts=violence, resolved_incidents=resolved, open_incidents=total_incidents - resolved,
+        incidents_last_7d=await db.incidents.count_documents(this_week),
+        incidents_prev_7d=await db.incidents.count_documents(last_week),
+        violence_last_7d=await db.incidents.count_documents({"activity": "Violence", **this_week}),
+        violence_prev_7d=await db.incidents.count_documents({"activity": "Violence", **last_week}),
+        cameras_added_7d=await db.cameras.count_documents({"created_at": {"$gte": week_ago}}),
+    )
 
 
 @router.get("/cameras", response_model=list[Camera])
@@ -139,20 +149,44 @@ async def list_evidence(member: dict = Depends(require_admin)):
     return [Incident(**clean(doc)) for doc in docs]
 
 
+def _bucket(docs: list[dict], zone, keys: list, key_of, label_of) -> list[AnalyticsPoint]:
+    """Count Violence / Non-Violence incidents per period key (periods with no incidents stay at 0)."""
+    counts = {key: [0, 0] for key in keys}
+    for doc in docs:
+        key = key_of(to_zone(doc["timestamp"], zone).date())
+        if key in counts:
+            counts[key][0 if doc["activity"] == "Violence" else 1] += 1
+    return [AnalyticsPoint(label=label_of(key), incidents=v + nv, violence=v, non_violence=nv)
+            for key, (v, nv) in counts.items()]
+
+
 @router.get("/analytics", response_model=AnalyticsData)
 async def analytics(member: dict = Depends(require_admin)):
-    all_docs = await db.incidents.find({}, {"_id": 0}).to_list(1000)
-    now = datetime.now(timezone.utc)
-    days = []
-    for offset in range(6, -1, -1):
-        day = (now.date()).fromordinal(now.date().toordinal() - offset)
-        day_docs = [d for d in all_docs if d["timestamp"].date() == day]
-        days.append(AnalyticsPoint(label=day.strftime("%a"), incidents=len(day_docs),
-                                   violence=sum(d["activity"] == "Violence" for d in day_docs),
-                                   non_violence=sum(d["activity"] == "Non-Violence" for d in day_docs)))
-    severity = [{"label": label, "value": sum(d["severity"] == label for d in all_docs)}
-                for label in ["critical", "high", "medium", "low"]]
-    cameras = []
-    for camera in await db.cameras.find({}, {"_id": 0}).to_list(100):
-        cameras.append({"label": camera["camera_name"], "value": sum(d["camera_id"] == camera["id"] for d in all_docs)})
-    return AnalyticsData(daily=days, weekly=days, monthly=days, severity=severity, cameras=cameras)
+    zone = app_zone()
+    today = datetime.now(zone).date()
+    days = [today - timedelta(days=i) for i in range(6, -1, -1)]
+    this_monday = today - timedelta(days=today.weekday())
+    weeks = [this_monday - timedelta(weeks=i) for i in range(7, -1, -1)]
+    months = []
+    year, month = today.year, today.month
+    for _ in range(6):
+        months.insert(0, (year, month))
+        year, month = (year, month - 1) if month > 1 else (year - 1, 12)
+    oldest = min(weeks[0], date(months[0][0], months[0][1], 1))
+    since = datetime.combine(oldest, time.min, tzinfo=zone).astimezone(timezone.utc)
+    docs = await db.incidents.find({"timestamp": {"$gte": since}},
+                                   {"_id": 0, "timestamp": 1, "activity": 1}).to_list(None)
+
+    severity_counts = {row["_id"]: row["n"] async for row in
+                       db.incidents.aggregate([{"$group": {"_id": "$severity", "n": {"$sum": 1}}}])}
+    camera_counts = {row["_id"]: row["n"] async for row in
+                     db.incidents.aggregate([{"$group": {"_id": "$camera_id", "n": {"$sum": 1}}}])}
+    cameras = [{"label": camera["camera_name"], "value": camera_counts.get(camera["id"], 0)}
+               for camera in await db.cameras.find({}, {"_id": 0, "id": 1, "camera_name": 1}).to_list(100)]
+    return AnalyticsData(
+        daily=_bucket(docs, zone, days, lambda d: d, lambda d: d.strftime("%a %d")),
+        weekly=_bucket(docs, zone, weeks, lambda d: d - timedelta(days=d.weekday()), lambda w: f"wk {w.strftime('%d %b')}"),
+        monthly=_bucket(docs, zone, months, lambda d: (d.year, d.month), lambda ym: date(ym[0], ym[1], 1).strftime("%b %Y")),
+        severity=[{"label": label, "value": severity_counts.get(label, 0)} for label in ["critical", "high", "medium", "low"]],
+        cameras=cameras,
+    )

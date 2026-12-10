@@ -65,6 +65,11 @@ class DashboardStats(BaseModel):
     potential_violence_alerts: int
     resolved_incidents: int
     open_incidents: int
+    incidents_last_7d: int = 0
+    incidents_prev_7d: int = 0
+    violence_last_7d: int = 0
+    violence_prev_7d: int = 0
+    cameras_added_7d: int = 0
 
 
 class AnalyticsPoint(BaseModel):
