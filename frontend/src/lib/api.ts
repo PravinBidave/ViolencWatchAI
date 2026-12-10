@@ -24,14 +24,15 @@ export class ApiError extends Error {
 type JsonBody = unknown;
 
 async function request<T>(method: string, path: string, body?: JsonBody): Promise<T> {
-  // Auth rides the httpOnly session cookie automatically — never add auth headers here.
+  // Clerk session token is attached as a bearer header by the provider registered in ClerkAuthProvider.
   const token = authTokenProvider ? await authTokenProvider() : null;
-  const headers: Record<string, string> = body === undefined ? {} : { "Content-Type": "application/json" };
+  const isForm = body instanceof FormData;
+  const headers: Record<string, string> = body === undefined || isForm ? {} : { "Content-Type": "application/json" };
   if (token) headers.Authorization = `Bearer ${token}`;
   const res = await fetch(`${BASE}${path}`, {
     method,
     headers,
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
   });
 
   // FastAPI reports request-validation failures as 422 with a {detail: [...]} body.
@@ -47,6 +48,14 @@ async function request<T>(method: string, path: string, body?: JsonBody): Promis
 // The response type is yours to declare: nothing infers across the Python boundary, so a
 // TS interface here mirrors the endpoint's Pydantic model by hand — keep the two in sync.
 export const apiGet = <T>(path: string) => request<T>("GET", path);
+export const apiUpload = <T>(path: string, form: FormData) => request<T>("POST", path, form);
+export function apiErrorMessage(error: unknown, fallback: string): string {
+  if (error instanceof ApiError && error.body && typeof error.body === "object" && "detail" in error.body) {
+    const detail = (error.body as { detail: unknown }).detail;
+    if (typeof detail === "string") return detail;
+  }
+  return fallback;
+}
 export const apiPost = <T>(path: string, body?: JsonBody) => request<T>("POST", path, body ?? null);
 export const apiPut = <T>(path: string, body?: JsonBody) => request<T>("PUT", path, body ?? null);
 export const apiPatch = <T>(path: string, body?: JsonBody) =>

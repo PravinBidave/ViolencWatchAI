@@ -1,0 +1,9 @@
+# AI engine dependencies (CPU builds). The web backend's requirements.txt pins the same versions.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.5.1
+torchvision==0.20.1
+opencv-python-headless==4.10.0.84
+scikit-learn==1.5.2
+numpy>=1.26.0
+fastapi
+pydantic>=2

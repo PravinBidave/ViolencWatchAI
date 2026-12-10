@@ -55,6 +55,7 @@ class Incident(BaseModel):
     timestamp: datetime
     evidence_url: str | None = None
     human_review_required: bool = True
+    source: Literal["model", "demo", "manual"] = "demo"
 
 
 class DashboardStats(BaseModel):
@@ -81,25 +82,79 @@ class AnalyticsData(BaseModel):
     cameras: list[dict[str, int | str]]
 
 
+class ModelArchitecture(BaseModel):
+    backbone: str
+    sequence_length: int
+    frame_size: int
+    hidden_size: int
+    lstm_layers: int
+    bidirectional: bool
+
+
+class ModelMetrics(BaseModel):
+    threshold: float | None = None
+    samples: int | None = None
+    accuracy: float | None = None
+    precision: float | None = None
+    recall: float | None = None
+    f1: float | None = None
+    roc_auc: float | None = None
+    confusion_matrix: list[list[int]] | None = None
+
+
 class AIStatus(BaseModel):
-    mode: Literal["demo"] = "demo"
-    model_name: str = "Deterministic CNN+LSTM simulator"
-    trained_model_loaded: bool = False
+    mode: Literal["model", "demo"]
+    engine_available: bool
+    trained_model_loaded: bool
+    model_name: str
+    model_path: str
     message: str
+    load_error: str | None = None
+    architecture: ModelArchitecture | None = None
+    dataset: str | None = None
+    validation_metrics: ModelMetrics | None = None
+    test_metrics: ModelMetrics | None = None
+    recommended_threshold: float | None = None
+    trained_at: str | None = None
+    loaded_at: datetime | None = None
+    active_streams: int = 0
 
 
 class PredictFrameRequest(BaseModel):
-    camera_id: str
-    frame_index: int = Field(ge=0)
+    camera_id: str = Field(min_length=1, max_length=64)
+    frame: str = Field(max_length=720_000, description="data:image/jpeg|png|webp;base64,... (max 512 KB decoded)")
     threshold: float = Field(default=0.72, ge=0.5, le=0.99)
-    simulation: Literal["auto", "violence", "non_violence"] = "auto"
 
 
 class PredictFrameResponse(BaseModel):
+    mode: Literal["model", "demo"]
+    status: Literal["no_model", "buffering", "predicted"]
+    frames_buffered: int = 0
+    sequence_length: int = 0
+    label: Literal["Violence", "Non-Violence"] | None = None
+    confidence: float | None = None
+    violence_probability: float | None = None
+    threshold: float
+    should_alert: bool = False
+    alert_suppressed: bool = False
+    event_active: bool = False
+    incident_id: str | None = None
+    message: str
+
+
+class SimulateRequest(BaseModel):
+    camera_id: str = Field(min_length=1, max_length=64)
+    scenario: Literal["violence", "non_violence"]
+    threshold: float = Field(default=0.72, ge=0.5, le=0.99)
+
+
+class SimulateResponse(BaseModel):
     mode: Literal["demo"] = "demo"
     label: Literal["Violence", "Non-Violence"]
     confidence: float
     threshold: float
     should_alert: bool
-    frame_index: int
+    alert_suppressed: bool
+    event_active: bool
+    incident_id: str | None = None
     note: str

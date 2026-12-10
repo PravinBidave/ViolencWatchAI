@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+import uuid
 from fastapi import APIRouter, Depends, HTTPException, Query
 from lib.db import db
 from authz import require_admin
@@ -13,6 +14,28 @@ router = APIRouter()
 def clean(doc: dict) -> dict:
     doc.pop("_id", None)
     return doc
+
+
+def severity_for(confidence: float) -> str:
+    return "critical" if confidence >= 0.9 else "high" if confidence >= 0.8 else "medium"
+
+
+async def record_incident(camera: dict, activity: str, confidence: float, source: str,
+                          severity: str | None = None) -> Incident:
+    """Single write path for incidents + their alert row. Every incident requires human review."""
+    now = datetime.now(timezone.utc)
+    incident = Incident(
+        incident_id=f"INC-{now.strftime('%y%m%d')}-{uuid.uuid4().hex[-6:].upper()}",
+        camera_id=camera["id"], camera_name=camera["camera_name"], activity=activity,
+        confidence=round(float(confidence), 4), severity=severity or severity_for(confidence),
+        status="new", timestamp=now, human_review_required=True, source=source,
+    )
+    await db.incidents.insert_one(incident.model_dump())
+    origin = {"model": "AI model", "demo": "DEMO simulation"}.get(source, "manual report")
+    await db.alerts.insert_one({"incident_id": incident.incident_id,
+                                "message": f"Potential violence on {incident.camera_name} ({origin}) - review required",
+                                "acknowledged": False, "created_at": now})
+    return incident
 
 
 @router.get("/me")
@@ -91,16 +114,7 @@ async def create_incident(payload: IncidentCreate, member: dict = Depends(requir
     camera = await db.cameras.find_one({"id": payload.camera_id}, {"_id": 0})
     if not camera:
         raise HTTPException(status_code=404, detail="Camera not found")
-    now = datetime.now(timezone.utc)
-    incident = Incident(
-        incident_id=f"INC-{now.strftime('%y%m%d')}-{str(__import__('uuid').uuid4())[-6:].upper()}",
-        camera_name=camera["camera_name"], timestamp=now, status="new", **payload.model_dump()
-    )
-    await db.incidents.insert_one(incident.model_dump())
-    await db.alerts.insert_one({"incident_id": incident.incident_id,
-                                "message": f"Potential violence detected on {incident.camera_name}",
-                                "acknowledged": False, "created_at": now})
-    return incident
+    return await record_incident(camera, payload.activity, payload.confidence, "manual", payload.severity)
 
 
 @router.patch("/incidents/{incident_id}", response_model=Incident)
