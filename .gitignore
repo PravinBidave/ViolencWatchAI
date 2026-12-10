@@ -86,3 +86,12 @@ android-sdk/
 
 # overlay black-box crash/user-report dumps — session data, never history
 **/.emergent/recordings/
+
+# Secrets: never commit environment files
+.env
+.env.*
+*.env
+!.env.example
+
+# AI datasets (large / licence-restricted)
+backend/ai_engine/data/
